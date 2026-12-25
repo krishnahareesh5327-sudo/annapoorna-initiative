@@ -1,0 +1,57 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function uid() { return request.auth.uid; }
+    function role() { return get(/databases/$(db)/documents/users/$(uid())).data.role; }
+    function now() { return request.time.toMillis(); }
+    function donation(id) { return get(/databases/$(db)/documents/donations/$(id)).data; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    match /users/{id} {
+      allow read: if request.auth != null && uid() == id;
+      allow create: if request.auth != null && uid() == id
+        && request.resource.data.role in ['donor','receiver','vol'];
+    }
+    match /donations/{id} {
+      allow read: if request.auth != null;
+      allow create: if role() == 'donor' && request.resource.data.donorId == uid()
+        && request.resource.data.qty > 0 && request.resource.data.left == request.resource.data.qty;
+      allow update: if (resource.data.donorId == uid() && changed().hasOnly(['lat','lng','releaseAt']))
+        || (changed().hasOnly(['left','lastClaim']) && request.resource.data.left >= 0
+          && !exists(/databases/$(db)/documents/claims/$(request.resource.data.lastClaim))
+          && getAfter(/databases/$(db)/documents/claims/$(request.resource.data.lastClaim)).data.claimerId == uid()
+          && getAfter(/databases/$(db)/documents/claims/$(request.resource.data.lastClaim)).data.donationId == id
+          && getAfter(/databases/$(db)/documents/claims/$(request.resource.data.lastClaim)).data.qty
+             == resource.data.left - request.resource.data.left);
+    }
+    match /secrets/{id} {
+      allow read: if request.auth != null && resource.data.donorId == uid();
+      allow create: if request.resource.data.donorId == uid()
+        && getAfter(/databases/$(db)/documents/donations/$(id)).data.donorId == uid();
+    }
+    match /claims/{id} {
+      allow read: if request.auth != null && (resource.data.donorId == uid() || resource.data.claimerId == uid());
+      allow create: if request.resource.data.claimerId == uid()
+        && request.resource.data.role == role()
+        && request.resource.data.qty > 0
+        && request.resource.data.donorId == donation(request.resource.data.donationId).donorId
+        && getAfter(/databases/$(db)/documents/donations/$(request.resource.data.donationId)).data.lastClaim == id
+        && ((role() == 'receiver' && request.resource.data.status == 'reserved'
+              && now() < donation(request.resource.data.donationId).releaseAt
+              && now() < donation(request.resource.data.donationId).expiresAt)
+          || (role() == 'vol' && request.resource.data.status == 'reserved'
+              && now() >= donation(request.resource.data.donationId).releaseAt
+              && now() < donation(request.resource.data.donationId).expiresAt)
+          || (role() == 'vol' && request.resource.data.status == 'bio'
+              && now() >= donation(request.resource.data.donationId).expiresAt));
+      allow update: if resource.data.claimerId == uid() && (
+        changed().hasOnly(['lat','lng'])
+        || (changed().hasOnly(['status','otp']) && resource.data.status == 'reserved'
+            && request.resource.data.status == 'picked'
+            && request.resource.data.otp == get(/databases/$(db)/documents/secrets/$(resource.data.donationId)).data.otp
+            && now() < donation(resource.data.donationId).expiresAt)
+        || (changed().hasOnly(['status']) && resource.data.status == 'picked'
+            && request.resource.data.status in ['delivered','bio']));
+    }
+  }
+}

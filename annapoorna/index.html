@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Annapoorna Initiative</title>
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--ink:#1d261f;--mute:#5d6a60;--line:#dbe0d9;--go:#1f6b45}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{background:var(--go);color:#fff;padding:1rem;text-align:center}h1{margin:0;font-size:1.4rem}header p{margin:0}
+main{max-width:34rem;margin:auto;padding:1rem}h2{font-size:1.1rem}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem;margin-bottom:.8rem}
+label{display:block;margin-top:.6rem;color:var(--mute);font-size:.9rem}
+input,select{width:100%;padding:.65rem;font:inherit;border:1px solid var(--line);border-radius:8px}
+button{font:inherit;font-weight:600;padding:.65rem 1rem;margin:.6rem .4rem 0 0;border:1px solid var(--go);border-radius:8px;background:var(--go);color:#fff}
+button.alt{background:#fff;color:var(--go)}a{color:var(--go)}iframe{width:100%;height:180px;border:0;margin-top:.5rem}
+#note{position:sticky;top:0;background:#fff3cd;padding:.7rem 1rem;text-align:center}
+</style></head><body>
+<header><h1>Annapoorna Initiative</h1><p>Share food. Serve people.</p></header>
+<div id="note" role="alert" hidden></div>
+<main><div id="form"></div><div id="list">Loading...</div></main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body></html>
